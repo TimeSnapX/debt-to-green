@@ -1,0 +1,2612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Debt-to-Green · Jarrad Kenny</title>
+  <meta name="description" content="Personal bills & debt recovery dashboard — private planning tool" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0b1210;
+      --bg-elevated: #121a17;
+      --bg-card: #16201c;
+      --bg-card-hover: #1a2822;
+      --border: #243530;
+      --border-strong: #2f463d;
+      --text: #e8f0ec;
+      --text-muted: #8fa399;
+      --text-dim: #5c7368;
+      --green: #3dd68c;
+      --green-dim: #1f8a55;
+      --green-bg: rgba(61, 214, 140, 0.12);
+      --green-border: rgba(61, 214, 140, 0.28);
+      --amber: #f0b429;
+      --amber-bg: rgba(240, 180, 41, 0.12);
+      --amber-border: rgba(240, 180, 41, 0.3);
+      --red: #f07178;
+      --red-bg: rgba(240, 113, 120, 0.12);
+      --red-border: rgba(240, 113, 120, 0.28);
+      --blue: #6cb6ff;
+      --blue-bg: rgba(108, 182, 255, 0.1);
+      --radius: 14px;
+      --radius-sm: 10px;
+      --shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+      --font: "DM Sans", system-ui, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      background-image:
+        radial-gradient(ellipse 80% 50% at 10% -10%, rgba(61, 214, 140, 0.09), transparent),
+        radial-gradient(ellipse 60% 40% at 90% 0%, rgba(108, 182, 255, 0.05), transparent);
+    }
+
+    /* —— Shell —— */
+    .app {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      min-height: 100vh;
+    }
+
+    @media (max-width: 900px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar {
+        position: sticky;
+        top: 0;
+        z-index: 50;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .nav { display: flex; flex-wrap: wrap; gap: 4px; }
+      .nav button { flex: 1 1 auto; min-width: 0; }
+      .nav-label { display: none; }
+    }
+
+    /* —— Sidebar —— */
+    .sidebar {
+      background: var(--bg-elevated);
+      border-right: 1px solid var(--border);
+      padding: 1.25rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0 0.35rem;
+    }
+
+    .brand-mark {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(145deg, var(--green), var(--green-dim));
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 1.1rem;
+      color: #042015;
+      box-shadow: 0 0 24px rgba(61, 214, 140, 0.35);
+    }
+
+    .brand h1 {
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    .nav {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .nav button {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.875rem;
+      font-weight: 500;
+      text-align: left;
+      padding: 0.65rem 0.75rem;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .nav button:hover {
+      background: var(--bg-card);
+      color: var(--text);
+    }
+
+    .nav button.active {
+      background: var(--green-bg);
+      color: var(--green);
+      border: 1px solid var(--green-border);
+    }
+
+    .nav .icon { width: 1.15rem; text-align: center; opacity: 0.9; }
+
+    .sidebar-foot {
+      margin-top: auto;
+      padding: 0.75rem;
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 0.7rem;
+      color: var(--text-dim);
+      line-height: 1.4;
+    }
+
+    .sidebar-foot strong { color: var(--text-muted); }
+
+    /* —— Main —— */
+    .main {
+      padding: 1.5rem 1.75rem 3rem;
+      max-width: 1200px;
+      width: 100%;
+    }
+
+    .view { display: none; animation: fadeIn 0.25s ease; }
+    .view.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    .page-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .page-header h2 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+
+    .page-header .sub {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      margin-top: 0.25rem;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.35rem 0.7rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      border: 1px solid;
+    }
+
+    .badge.red { background: var(--red-bg); border-color: var(--red-border); color: var(--red); }
+    .badge.amber { background: var(--amber-bg); border-color: var(--amber-border); color: var(--amber); }
+    .badge.green { background: var(--green-bg); border-color: var(--green-border); color: var(--green); }
+    .badge.blue { background: var(--blue-bg); border-color: rgba(108,182,255,0.3); color: var(--blue); }
+
+    /* —— Cards —— */
+    .grid-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.85rem;
+      margin-bottom: 1.25rem;
+    }
+
+    @media (max-width: 1000px) {
+      .grid-stats { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 480px) {
+      .grid-stats { grid-template-columns: 1fr; }
+    }
+
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.1rem 1.15rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stat-card::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: var(--accent, var(--border-strong));
+      opacity: 0.85;
+    }
+
+    .stat-card .label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .stat-card .value {
+      font-family: var(--mono);
+      font-size: 1.45rem;
+      font-weight: 600;
+      margin-top: 0.35rem;
+      letter-spacing: -0.03em;
+    }
+
+    .stat-card .hint {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      margin-top: 0.3rem;
+    }
+
+    .stat-card.danger { --accent: var(--red); }
+    .stat-card.danger .value { color: var(--red); }
+    .stat-card.warn { --accent: var(--amber); }
+    .stat-card.warn .value { color: var(--amber); }
+    .stat-card.ok { --accent: var(--green); }
+    .stat-card.ok .value { color: var(--green); }
+    .stat-card.neutral { --accent: var(--blue); }
+
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.15rem 1.25rem;
+      margin-bottom: 1rem;
+      box-shadow: var(--shadow);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .panel-header h3 {
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .panel-header .meta {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 1rem;
+    }
+
+    @media (max-width: 800px) {
+      .two-col { grid-template-columns: 1fr; }
+    }
+
+    /* —— Bottom line callout —— */
+    .callout {
+      border-radius: var(--radius);
+      padding: 1.15rem 1.25rem;
+      margin-bottom: 1.25rem;
+      border: 1px solid var(--amber-border);
+      background: linear-gradient(135deg, rgba(240,180,41,0.08), rgba(61,214,140,0.06));
+    }
+
+    .callout h3 {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--amber);
+      margin-bottom: 0.5rem;
+    }
+
+    .callout p {
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      max-width: 70ch;
+    }
+
+    /* —— Debt list —— */
+    .debt-list { display: flex; flex-direction: column; gap: 0.65rem; }
+
+    .debt-row {
+      display: grid;
+      grid-template-columns: 28px 1fr auto;
+      gap: 0.75rem;
+      align-items: center;
+      padding: 0.85rem 1rem;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .debt-row:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-card-hover);
+    }
+
+    .debt-row.paid {
+      opacity: 0.55;
+    }
+
+    .debt-row.paid .debt-name {
+      text-decoration: line-through;
+    }
+
+    .priority {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: var(--green-bg);
+      color: var(--green);
+      border: 1px solid var(--green-border);
+    }
+
+    .priority.hot {
+      background: var(--red-bg);
+      color: var(--red);
+      border-color: var(--red-border);
+    }
+
+    .debt-name {
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+
+    .debt-meta {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 0.15rem;
+    }
+
+    .debt-amounts {
+      text-align: right;
+    }
+
+    .debt-balance {
+      font-family: var(--mono);
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .debt-payment {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 0.1rem;
+    }
+
+    .progress-track {
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      margin-top: 0.55rem;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 2px;
+      background: linear-gradient(90deg, var(--green-dim), var(--green));
+      transition: width 0.4s ease;
+    }
+
+    .debt-actions {
+      display: flex;
+      gap: 0.4rem;
+      margin-top: 0.5rem;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 500;
+      padding: 0.4rem 0.7rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+
+    .btn:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--text-dim);
+    }
+
+    .btn.primary {
+      background: var(--green-bg);
+      border-color: var(--green-border);
+      color: var(--green);
+    }
+
+    .btn.primary:hover {
+      background: rgba(61, 214, 140, 0.2);
+    }
+
+    .btn.ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--text-muted);
+    }
+
+    .btn.ghost:hover { color: var(--text); background: var(--bg-elevated); }
+
+    /* —— Budget table —— */
+    .budget-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+
+    .budget-table th {
+      text-align: left;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-dim);
+      font-weight: 600;
+      padding: 0.5rem 0.6rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .budget-table th.num,
+    .budget-table td.num {
+      text-align: right;
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .budget-table td {
+      padding: 0.65rem 0.6rem;
+      border-bottom: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .budget-table tr:last-child td { border-bottom: none; }
+
+    .budget-table tr.result td {
+      color: var(--text);
+      font-weight: 600;
+      background: var(--green-bg);
+      border-top: 1px solid var(--green-border);
+    }
+
+    .budget-table tr.result td:last-child { color: var(--green); }
+
+    .budget-table .cut { color: var(--green); }
+    .budget-table .hold { color: var(--text-dim); }
+
+    .bar-compare {
+      display: flex;
+      height: 8px;
+      border-radius: 4px;
+      overflow: hidden;
+      background: var(--border);
+      margin-top: 0.75rem;
+    }
+
+    .bar-compare span {
+      height: 100%;
+    }
+
+    /* —— Stages —— */
+    .stages {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.65rem;
+    }
+
+    @media (max-width: 800px) {
+      .stages { grid-template-columns: 1fr 1fr; }
+    }
+
+    .stage {
+      padding: 0.9rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      position: relative;
+    }
+
+    .stage.current {
+      border-color: var(--amber-border);
+      background: var(--amber-bg);
+    }
+
+    .stage.done {
+      border-color: var(--green-border);
+      background: var(--green-bg);
+    }
+
+    .stage .stage-num {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      color: var(--text-dim);
+      margin-bottom: 0.35rem;
+    }
+
+    .stage h4 {
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 0.35rem;
+    }
+
+    .stage p {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    /* —— Timeline / phases —— */
+    .timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      position: relative;
+      padding-left: 1.5rem;
+    }
+
+    .timeline::before {
+      content: "";
+      position: absolute;
+      left: 7px;
+      top: 8px;
+      bottom: 8px;
+      width: 2px;
+      background: var(--border-strong);
+    }
+
+    .phase {
+      position: relative;
+      padding: 0 0 1.25rem 0.75rem;
+    }
+
+    .phase::before {
+      content: "";
+      position: absolute;
+      left: -1.5rem;
+      top: 0.35rem;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--bg-card);
+      border: 2px solid var(--border-strong);
+      z-index: 1;
+    }
+
+    .phase.active::before {
+      border-color: var(--green);
+      background: var(--green);
+      box-shadow: 0 0 12px rgba(61, 214, 140, 0.5);
+    }
+
+    .phase.done::before {
+      border-color: var(--green-dim);
+      background: var(--green-dim);
+    }
+
+    .phase h4 {
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-bottom: 0.2rem;
+    }
+
+    .phase .when {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      margin-bottom: 0.45rem;
+    }
+
+    .phase ul {
+      list-style: none;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .phase li {
+      padding: 0.25rem 0;
+      padding-left: 1rem;
+      position: relative;
+    }
+
+    .phase li::before {
+      content: "·";
+      position: absolute;
+      left: 0;
+      color: var(--green);
+      font-weight: 700;
+    }
+
+    /* —— Checklist —— */
+    .check-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+      padding: 0.75rem 0.85rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      user-select: none;
+    }
+
+    .check-item:hover {
+      border-color: var(--border-strong);
+    }
+
+    .check-item.done {
+      border-color: var(--green-border);
+      background: var(--green-bg);
+    }
+
+    .check-item.done .check-text {
+      text-decoration: line-through;
+      color: var(--text-dim);
+    }
+
+    .check-box {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      border: 2px solid var(--border-strong);
+      flex-shrink: 0;
+      margin-top: 1px;
+      display: grid;
+      place-items: center;
+      transition: all 0.15s;
+    }
+
+    .check-item.done .check-box {
+      background: var(--green);
+      border-color: var(--green);
+      color: #042015;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .check-text {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+    }
+
+    .progress-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .progress-banner .count {
+      font-family: var(--mono);
+      font-weight: 600;
+      color: var(--green);
+    }
+
+    /* —— Ritual steps —— */
+    .ritual-steps {
+      counter-reset: step;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .ritual-step {
+      display: flex;
+      gap: 0.85rem;
+      align-items: flex-start;
+      padding: 0.75rem 0.9rem;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    .ritual-step::before {
+      counter-increment: step;
+      content: counter(step);
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: var(--green-bg);
+      color: var(--green);
+      border: 1px solid var(--green-border);
+      display: grid;
+      place-items: center;
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .ritual-step p {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+    }
+
+    /* —— Calendar / bills due —— */
+    .due-list { display: flex; flex-direction: column; gap: 0.5rem; }
+
+    .due-item {
+      display: grid;
+      grid-template-columns: 72px 1fr auto;
+      gap: 0.75rem;
+      align-items: center;
+      padding: 0.75rem 0.9rem;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    .due-date {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--amber);
+    }
+
+    .due-item.urgent {
+      border-color: var(--red-border);
+      background: var(--red-bg);
+    }
+
+    .due-item.urgent .due-date { color: var(--red); }
+
+    .due-item.paid-off {
+      opacity: 0.5;
+    }
+
+    .due-name { font-weight: 600; font-size: 0.875rem; }
+    .due-note { font-size: 0.72rem; color: var(--text-muted); }
+    .due-amt {
+      font-family: var(--mono);
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    /* —— Snowball —— */
+    .snowball {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .snow-item {
+      display: grid;
+      grid-template-columns: 36px 1fr;
+      gap: 0.75rem;
+      padding: 0.85rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+    }
+
+    .snow-item.current-target {
+      border-color: var(--green-border);
+      background: var(--green-bg);
+    }
+
+    .snow-num {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-family: var(--mono);
+      font-weight: 700;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      color: var(--text-muted);
+    }
+
+    .snow-item.current-target .snow-num {
+      background: var(--green);
+      border-color: var(--green);
+      color: #042015;
+    }
+
+    .snow-title { font-weight: 600; font-size: 0.9rem; }
+    .snow-why { font-size: 0.75rem; color: var(--text-muted); margin-top: 0.15rem; }
+
+    /* —— Modal —— */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      z-index: 100;
+      place-items: center;
+      padding: 1rem;
+    }
+
+    .modal-backdrop.open { display: grid; }
+
+    .modal {
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      width: min(400px, 100%);
+      box-shadow: var(--shadow);
+    }
+
+    .modal h3 {
+      font-size: 1.05rem;
+      margin-bottom: 1rem;
+    }
+
+    .field {
+      margin-bottom: 0.85rem;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-bottom: 0.35rem;
+      font-weight: 500;
+    }
+
+    .field input {
+      width: 100%;
+      padding: 0.6rem 0.75rem;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 0.95rem;
+    }
+
+    .field input:focus {
+      outline: none;
+      border-color: var(--green);
+      box-shadow: 0 0 0 3px var(--green-bg);
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.5rem;
+      margin-top: 1rem;
+    }
+
+    /* —— Toast —— */
+    .toast {
+      position: fixed;
+      bottom: 1.25rem;
+      right: 1.25rem;
+      background: var(--bg-card);
+      border: 1px solid var(--green-border);
+      color: var(--green);
+      padding: 0.75rem 1rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+      font-weight: 500;
+      box-shadow: var(--shadow);
+      transform: translateY(120%);
+      opacity: 0;
+      transition: transform 0.25s, opacity 0.25s;
+      z-index: 200;
+    }
+
+    .toast.show {
+      transform: none;
+      opacity: 1;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .disclaimer {
+      margin-top: 2rem;
+      padding: 1rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      line-height: 1.45;
+    }
+
+    .disclaimer a {
+      color: var(--green);
+      text-decoration: none;
+    }
+
+    .empty-hint {
+      font-size: 0.85rem;
+      color: var(--text-dim);
+      text-align: center;
+      padding: 1.5rem;
+    }
+
+    .helpline {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.9rem 1rem;
+      border-radius: var(--radius-sm);
+      background: var(--blue-bg);
+      border: 1px solid rgba(108, 182, 255, 0.25);
+      margin-top: 1rem;
+    }
+
+    .helpline .phone {
+      font-family: var(--mono);
+      font-weight: 600;
+      color: var(--blue);
+      font-size: 1rem;
+    }
+
+    .helpline p {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* —— Scenarios / hardship —— */
+    .scenario-switch {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .scenario-switch button {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.42rem 0.75rem;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+
+    .scenario-switch button:hover {
+      color: var(--text);
+      border-color: var(--text-dim);
+    }
+
+    .scenario-switch button.active {
+      background: var(--green-bg);
+      border-color: var(--green-border);
+      color: var(--green);
+    }
+
+    .hardship-banner {
+      border-radius: var(--radius);
+      padding: 1.15rem 1.25rem;
+      margin-bottom: 1.25rem;
+      border: 1px solid rgba(108, 182, 255, 0.35);
+      background: linear-gradient(135deg, rgba(108, 182, 255, 0.1), rgba(61, 214, 140, 0.07));
+    }
+
+    .hardship-banner h3 {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--blue);
+      margin-bottom: 0.45rem;
+    }
+
+    .hardship-banner p {
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      max-width: 78ch;
+    }
+
+    .hardship-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-top: 0.8rem;
+    }
+
+    .role-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+    }
+
+    @media (max-width: 900px) {
+      .role-grid { grid-template-columns: 1fr; }
+    }
+
+    .role-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.15rem 1.25rem;
+      box-shadow: var(--shadow);
+    }
+
+    .role-card.alt {
+      border-color: var(--green-border);
+      background: linear-gradient(180deg, rgba(61, 214, 140, 0.07), var(--bg-card) 38%);
+    }
+
+    .role-kicker {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .role-card h3 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      margin: 0.15rem 0 0.2rem;
+    }
+
+    .role-sub {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-bottom: 0.85rem;
+    }
+
+    .fact-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.55rem;
+      margin-bottom: 0.9rem;
+    }
+
+    .fact {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.65rem 0.75rem;
+    }
+
+    .fact .k {
+      font-size: 0.66rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-dim);
+      font-weight: 600;
+    }
+
+    .fact .v {
+      font-family: var(--mono);
+      font-weight: 600;
+      font-size: 1.02rem;
+      margin-top: 0.18rem;
+      letter-spacing: -0.03em;
+    }
+
+    .fact .h {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin-top: 0.12rem;
+    }
+
+    .band-list { display: flex; flex-direction: column; gap: 0.45rem; }
+
+    .band {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 0.5rem;
+      align-items: center;
+      padding: 0.7rem 0.8rem;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    .band.floor { border-color: rgba(108, 182, 255, 0.35); }
+    .band.peak { border-color: var(--amber-border); }
+
+    .band-name { font-weight: 600; font-size: 0.85rem; }
+    .band-hours { font-size: 0.72rem; color: var(--text-muted); margin-top: 0.1rem; }
+    .band-pay { text-align: right; font-family: var(--mono); font-weight: 600; font-size: 0.92rem; }
+    .band-net { font-size: 0.7rem; color: var(--green); margin-top: 0.1rem; text-align: right; }
+
+    .note-list {
+      list-style: none;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 0.85rem;
+    }
+
+    .note-list li {
+      padding: 0.22rem 0 0.22rem 1rem;
+      position: relative;
+    }
+
+    .note-list li::before {
+      content: "·";
+      position: absolute;
+      left: 0;
+      color: var(--green);
+      font-weight: 700;
+    }
+
+    .split-result {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 0.65rem;
+      margin-top: 0.85rem;
+    }
+
+    @media (max-width: 700px) {
+      .split-result, .fact-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">G</div>
+        <div>
+          <h1>Debt-to-Green</h1>
+          <p>Jarrad Kenny · AUD</p>
+        </div>
+      </div>
+
+      <nav class="nav" id="nav">
+        <button type="button" class="active" data-view="dashboard">
+          <span class="icon">◉</span><span class="nav-label">Dashboard</span>
+        </button>
+        <button type="button" data-view="bills">
+          <span class="icon">▤</span><span class="nav-label">Bills & debts</span>
+        </button>
+        <button type="button" data-view="budget">
+          <span class="icon">◈</span><span class="nav-label">Weekly budget</span>
+        </button>
+        <button type="button" data-view="plan">
+          <span class="icon">◎</span><span class="nav-label">Recovery plan</span>
+        </button>
+        <button type="button" data-view="ritual">
+          <span class="icon">✓</span><span class="nav-label">Payday ritual</span>
+        </button>
+        <button type="button" data-view="checklist">
+          <span class="icon">☐</span><span class="nav-label">30-day checklist</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <strong>Updated</strong> 20 Aug 2026<br />
+        Hardship freeze → 19 Nov<br />
+        ANZ mins restart that day<br />
+        Planning tool — shareable
+      </div>
+    </aside>
+
+    <main class="main">
+      <!-- DASHBOARD -->
+      <section class="view active" id="view-dashboard">
+        <div class="page-header">
+          <div>
+            <h2>Dashboard</h2>
+            <p class="sub">Hardship freeze is on · two income paths</p>
+          </div>
+          <div class="toolbar">
+            <span class="badge blue" id="stage-badge">Hardship freeze · 13 weeks</span>
+            <button type="button" class="btn" id="btn-reset" title="Reset saved progress">Reset progress</button>
+          </div>
+        </div>
+
+        <div class="hardship-banner">
+          <h3>3-month account freeze · financial hardship plan</h3>
+          <p>
+            From <strong style="color:var(--text)">20 Aug → 19 Nov 2026</strong> the bank accounts are frozen
+            so spending cannot run away. ANZ credit card and personal loan repayments are paused until
+            <strong style="color:var(--text)">19 Nov 2026</strong>, then both restart in full.
+            Fundo, Afterpay, fines, WagePay and Beforepay still come out of the living pocket.
+            No new credit, no unfreezing for wants.
+          </p>
+          <div class="hardship-meta">
+            <span class="badge blue">Accounts locked 13 weeks</span>
+            <span class="badge amber">Credit card frozen</span>
+            <span class="badge green">Use surplus to snowball</span>
+          </div>
+        </div>
+
+        <div class="callout">
+          <h3>The honest bottom line</h3>
+          <p>
+            Total outstanding is about <strong style="color:var(--text)">$15,640</strong> — still fixable.
+            The freeze plus the ANZ pause is the cashflow window: kill WagePay (3 Sep), Beforepay (~27 Sep),
+            and the fine deposits (early Sep), then keep $20 Fundo / $25 Afterpay / $15 fines ticking.
+            Smokes are a real <strong style="color:var(--amber)">$12–$13/day</strong> (~$87.50/wk), not the old $50 cap.
+            If Bevchain lands at <strong style="color:var(--green)">$41.21/hr casual</strong>, budget to the 8h × 5 floor.
+          </p>
+        </div>
+
+        <div class="panel" style="margin-bottom:1.25rem">
+          <div class="panel-header">
+            <h3>Income path</h3>
+            <span class="meta">Switch numbers across the app</span>
+          </div>
+          <div class="scenario-switch" data-scenario-switch></div>
+        </div>
+
+        <div class="grid-stats" id="dashboard-stats"></div>
+
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-header">
+              <h3>Upcoming payments</h3>
+              <span class="meta">Key dates from the plan</span>
+            </div>
+            <div class="due-list" id="upcoming-preview"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>Snowball target</h3>
+              <span class="meta">Extra cash → one target only</span>
+            </div>
+            <div class="snowball" id="snowball-preview"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Recovery stages</h3>
+            <span class="meta">Concrete “done” definitions</span>
+          </div>
+          <div class="stages" id="stages"></div>
+        </div>
+      </section>
+
+      <!-- BILLS -->
+      <section class="view" id="view-bills">
+        <div class="page-header">
+          <div>
+            <h2>Bills & debts</h2>
+            <p class="sub">Priority stack · update balances as you pay down</p>
+          </div>
+          <span class="badge red" id="debt-total-badge">Total: —</span>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Debt stack</h3>
+            <span class="meta">Pay every minimum · extra hits current snowball only</span>
+          </div>
+          <div class="debt-list" id="debt-list"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Bill calendar</h3>
+            <span class="meta">Recurring + one-offs from the plan</span>
+          </div>
+          <div class="due-list" id="bill-calendar"></div>
+        </div>
+      </section>
+
+      <!-- BUDGET -->
+      <section class="view" id="view-budget">
+        <div class="page-header">
+          <div>
+            <h2>Weekly budget</h2>
+            <p class="sub">Same recovery expenses · two pay packets · hardship freeze on both</p>
+          </div>
+          <span class="badge green">Target: surplus</span>
+        </div>
+
+        <div class="scenario-switch" data-scenario-switch style="margin-bottom:1rem"></div>
+
+        <div class="hardship-banner">
+          <h3>Freeze overlay · both roles</h3>
+          <p>
+            Until <strong style="color:var(--text)">19 Nov 2026</strong> the accounts stay locked and ANZ card + loan
+            repayments stay at <strong style="color:var(--green)">$0</strong>. That ~$127/wk is snowball, not spend.
+            Living pocket: rent, food, fuel, smokes at $12–$13/day, $70 cash, $50 savings, plus live lenders.
+            On 19 Nov both ANZ minimums restart — $250 card and $300 loan — so the envelope has to already be a habit.
+          </p>
+        </div>
+
+        <div class="role-grid">
+          <div class="role-card" id="role-current"></div>
+          <div class="role-card alt" id="role-bevchain"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Side-by-side · freeze window</h3>
+            <span class="meta">Same freeze envelope (~$835/wk) · 13 weeks to 19 Nov · ANZ $0 until then</span>
+          </div>
+          <div style="overflow-x:auto">
+            <table class="budget-table" id="compare-table">
+              <thead>
+                <tr>
+                  <th>Path</th>
+                  <th class="num">Weekly net</th>
+                  <th class="num">Weekly free</th>
+                  <th class="num">13-week stack</th>
+                  <th>Use</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="grid-stats" id="budget-stats"></div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Category breakdown</h3>
+            <span class="meta">Old week vs selected income path</span>
+          </div>
+          <div style="overflow-x:auto">
+            <table class="budget-table" id="budget-table">
+              <thead>
+                <tr>
+                  <th>Category</th>
+                  <th class="num">Old / wk</th>
+                  <th class="num">New / wk</th>
+                  <th>Notes</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Lifestyle levers (realistic cuts)</h3>
+            <span class="meta">Do not cut food/fuel below what work needs</span>
+          </div>
+          <div style="overflow-x:auto">
+            <table class="budget-table" id="levers-table">
+              <thead>
+                <tr>
+                  <th>Line item</th>
+                  <th class="num">Now</th>
+                  <th class="num">Recovery</th>
+                  <th class="num">Saved</th>
+                  <th>How</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- PLAN -->
+      <section class="view" id="view-plan">
+        <div class="page-header">
+          <div>
+            <h2>Recovery plan</h2>
+            <p class="sub">Hardship freeze 13 weeks · snowball order · current vs Bevchain</p>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-header">
+              <h3>Phases</h3>
+              <span class="meta">Restart the same week if you slip</span>
+            </div>
+            <div class="timeline" id="phases"></div>
+          </div>
+
+          <div>
+            <div class="panel">
+              <div class="panel-header">
+                <h3>Debt snowball order</h3>
+                <span class="meta">Extra → ONE target</span>
+              </div>
+              <div class="snowball" id="snowball-full"></div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <h3>Rough path to green</h3>
+                <span class="meta">Illustrative — not a guarantee</span>
+              </div>
+              <div class="due-list" id="path-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RITUAL -->
+      <section class="view" id="view-ritual">
+        <div class="page-header">
+          <div>
+            <h2>Payday ritual</h2>
+            <p class="sub">15 minutes every payday · First Express Thursday · Bevchain TBC</p>
+          </div>
+          <span class="badge blue">Weekly habit</span>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Thursday checklist</h3>
+            <span class="meta">Same order every week</span>
+          </div>
+          <div class="ritual-steps">
+            <div class="ritual-step"><p>Check net pay deposited. During the freeze, only the operating pocket should move — do not unfreeze accounts for extras.</p></div>
+            <div class="ritual-step"><p>Pay rent (if due today) and live debts this week: Fundo $20, Afterpay $25 (from 28 Aug), fines $15 after the early-Sep deposits, WalletWizard $21.60. ANZ stays $0 until 19 Nov.</p></div>
+            <div class="ritual-step"><p>Move <strong style="color:var(--green)">$50</strong> to savings (separate / locked if possible — harder to touch).</p></div>
+            <div class="ritual-step"><p>Cash out <strong style="color:var(--green)">$70</strong> for the week’s daily allowance only — when it’s gone, it’s gone.</p></div>
+            <div class="ritual-step"><p>Smokes are <strong style="color:var(--amber)">$12–$13/day</strong> (~$84–$91/wk). Pay that from the envelope. Any day under $12 is extra snowball — do not float to $15.</p></div>
+            <div class="ritual-step"><p>Any leftover after food/fuel → current snowball target (WagePay, then Beforepay, then fines). If Bevchain overtime lands, leftover grows — still one target only.</p></div>
+            <div class="ritual-step"><p>Open this app and tick the week: <strong>On plan / Off plan</strong> + one sentence why. Budget to the 5-day floor until 4 payslips prove a higher band.</p></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h3>This week’s log</h3>
+            <span class="meta">Saved in this browser only</span>
+          </div>
+          <div class="field">
+            <label for="week-status">Status</label>
+            <select id="week-status" style="width:100%;padding:0.6rem 0.75rem;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg-elevated);color:var(--text);font-family:inherit;font-size:0.9rem;">
+              <option value="">— Select —</option>
+              <option value="on">On plan</option>
+              <option value="off">Off plan</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="week-note">One sentence why</label>
+            <input type="text" id="week-note" placeholder="e.g. Worked Saturday, stuck to smoke cap" />
+          </div>
+          <button type="button" class="btn primary" id="btn-save-week">Save week log</button>
+          <div id="week-history" style="margin-top:1rem"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h3>If a week goes wrong</h3>
+          </div>
+          <ul style="list-style:none;font-size:0.875rem;color:var(--text-muted);line-height:1.6;">
+            <li>· One bad week is normal. Two in a row → change something concrete (extra Saturday / Bevchain 6th day, lower smokes, pause non-essential).</li>
+            <li>· Never “catch up” with another payday loan or unfreezing the locked accounts for wants.</li>
+            <li>· ANZ stays $0 until 19 Nov. After that, missing the restarted $250 / $300 is how the freeze unravels — call before they call you.</li>
+            <li>· Fines: $60 × 2 early September, then $15/week. If a week can’t be paid, call the authority the same day.</li>
+          </ul>
+          <div class="helpline">
+            <div>
+              <div class="phone">1800 007 007</div>
+              <p>National Debt Helpline (AU) · free, confidential financial counselling</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CHECKLIST -->
+      <section class="view" id="view-checklist">
+        <div class="page-header">
+          <div>
+            <h2>30-day action checklist</h2>
+            <p class="sub">Start this pay cycle — not when it feels perfect</p>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="progress-banner">
+            <span>Progress: <span class="count" id="check-progress">0 / 10</span></span>
+            <button type="button" class="btn ghost" id="btn-clear-checks">Clear all</button>
+          </div>
+          <div class="check-list" id="checklist"></div>
+        </div>
+      </section>
+
+      <p class="disclaimer">
+        This is a personal planning tool based on your Debt-to-Green Recovery Plan (updated 20 Aug 2026).
+        Bevchain figures use $41.21/hr casual and illustrative 2026–27 tax + Medicare (no HELP). ANZ card + loan restart 19 Nov 2026.
+        It is <strong>not</strong> financial, legal, tax, or credit advice. Confirm balances in-app.
+        Free help: National Debt Helpline <strong>1800 007 007</strong> (Australia).
+        Progress is stored only in this browser’s local storage.
+        Source: <a href="https://github.com/TimeSnapX/debt-to-green" target="_blank" rel="noopener">github.com/TimeSnapX/debt-to-green</a>.
+      </p>
+    </main>
+  </div>
+
+  <!-- Edit balance modal -->
+  <div class="modal-backdrop" id="modal" role="dialog" aria-modal="true">
+    <div class="modal">
+      <h3 id="modal-title">Update balance</h3>
+      <div class="field">
+        <label for="modal-balance">Balance (AUD)</label>
+        <input type="number" id="modal-balance" min="0" step="0.01" />
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" id="modal-cancel">Cancel</button>
+        <button type="button" class="btn primary" id="modal-save">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "debt-to-green-v3";
+
+    /* 2026–27 resident tax + 2% Medicare, no HELP. Planning only — confirm payslip. */
+    function annualTaxMedicare(gross) {
+      let tax = 0;
+      if (gross > 18200) tax += (Math.min(gross, 45000) - 18200) * 0.15;
+      if (gross > 45000) tax += (Math.min(gross, 135000) - 45000) * 0.3;
+      if (gross > 135000) tax += (Math.min(gross, 190000) - 135000) * 0.37;
+      if (gross > 190000) tax += (gross - 190000) * 0.45;
+      return tax + gross * 0.02;
+    }
+
+    function weeklyNetFromGross(weeklyGross) {
+      const annual = weeklyGross * 52;
+      return weeklyGross - annualTaxMedicare(annual) / 52;
+    }
+
+    const BEV_RATE = 41.21;
+    const BEV_OT = 1.5;
+    const BEV_SUN = 2;
+
+    function bevGross(weekdays, weekdayHours, saturdayHours, sundayHours) {
+      const ordPerDay = 8;
+      let gross = 0;
+      for (let i = 0; i < weekdays; i++) {
+        const h = weekdayHours;
+        const ord = Math.min(h, ordPerDay);
+        const ot = Math.max(0, h - ordPerDay);
+        gross += ord * BEV_RATE + ot * BEV_RATE * BEV_OT;
+      }
+      if (saturdayHours) {
+        const ord = Math.min(saturdayHours, ordPerDay);
+        const ot = Math.max(0, saturdayHours - ordPerDay);
+        gross += ord * BEV_RATE * BEV_OT + ot * BEV_RATE * BEV_OT;
+      }
+      if (sundayHours) gross += sundayHours * BEV_RATE * BEV_SUN;
+      return gross;
+    }
+
+    const BEV_BANDS = (() => {
+      const minG = 5 * 8 * BEV_RATE;
+      const long5G = bevGross(5, 10, 0, 0);
+      const strong6G = bevGross(5, 10, 10, 0);
+      const peak7G = bevGross(5, 11, 11, 11);
+      const mk = (id, name, hours, gross, note, kind) => ({
+        id, name, hours, gross, net: weeklyNetFromGross(gross), note, kind,
+      });
+      return [
+        mk("bev-min", "Minimum floor", "8h × 5 days (40h)", minG, "Casual ordinary only — budget to this until payslips prove more", "floor"),
+        mk("bev-long5", "Long 5-day", "10h × 5 days (8 ordinary + 2 OT)", long5G, "Weekday overtime after 8 hours at 1.5× (estimate)", "mid"),
+        mk("bev-strong", "Strong week", "10h × 6 days inc. Saturday", strong6G, "Sat estimated at 1.5× · still not the peak", "mid"),
+        mk("bev-peak", "Peak week", "10–11h × 6–7 days inc. Sunday", peak7G, "Sun estimated at 2× · burnout band, not a lifestyle number", "peak"),
+      ];
+    })();
+
+    const SCENARIOS = [
+      {
+        id: "current",
+        label: "Current · First Express",
+        short: "First Express",
+        employer: "First Express Couriers",
+        role: "Multi-drop courier driver",
+        status: "Current role",
+        rate: 27.63,
+        casual: false,
+        weeklyNet: 1125,
+        weeklyNetLow: 1100,
+        weeklyNetHigh: 1150,
+        weeklyNetMax: 1250,
+        hint: "5-day mid-point · 6-day extra ~$100–125",
+      },
+      {
+        id: "bev-min",
+        label: "Bevchain · 8h × 5",
+        short: "Bevchain floor",
+        employer: "Bevchain",
+        role: "HR Multi-drop Delivery Driver",
+        status: "Interviewed 20 Aug 2026 · casual 3 months if landed",
+        rate: BEV_RATE,
+        casual: true,
+        weeklyNet: Math.round(BEV_BANDS[0].net),
+        weeklyGross: BEV_BANDS[0].gross,
+        hint: "Minimum 8 hours × 5 days",
+      },
+      {
+        id: "bev-strong",
+        label: "Bevchain · 10h × 6",
+        short: "Bevchain 6-day",
+        employer: "Bevchain",
+        role: "HR Multi-drop Delivery Driver",
+        status: "Interviewed 20 Aug 2026 · casual 3 months if landed",
+        rate: BEV_RATE,
+        casual: true,
+        weeklyNet: Math.round(BEV_BANDS[2].net),
+        weeklyGross: BEV_BANDS[2].gross,
+        hint: "10h × 6 days including Saturday OT",
+      },
+      {
+        id: "bev-peak",
+        label: "Bevchain · 11h × 7",
+        short: "Bevchain peak",
+        employer: "Bevchain",
+        role: "HR Multi-drop Delivery Driver",
+        status: "Interviewed 20 Aug 2026 · casual 3 months if landed",
+        rate: BEV_RATE,
+        casual: true,
+        weeklyNet: Math.round(BEV_BANDS[3].net),
+        weeklyGross: BEV_BANDS[3].gross,
+        hint: "Peak 11h × 7 days — do not budget lifestyle to this",
+      },
+    ];
+
+    const SMOKES_WEEK = ((12 + 13) / 2) * 7; // $12–$13/day → $87.50/wk
+    const ANZ_WEEKLY = 127; // $250 card + $300 loan = $550/mo
+    const WEEKLY_CORE = 285 + 40 + 51 + 70 + 100 + SMOKES_WEEK + 70 + 50 + 25 + 20 + 21.6 + 15; // ~$835 freeze envelope, ANZ $0
+    const WEEKLY_CORE_AFTER_ANZ = WEEKLY_CORE + ANZ_WEEKLY; // from 19 Nov 2026
+    const HARDSHIP_WEEKS = 13;
+    const FREEZE_END = "19 Nov 2026";
+    const ONE_OFFS_FREEZE = 138 + 53 + 120; // WagePay + Beforepay + $60×2 fine deposits
+
+    const DEFAULT_DEBTS = [
+      {
+        id: "fines",
+        name: "Parking fines (×2)",
+        balance: 690,
+        original: 690,
+        payment: "$60 × 2 early Sep, then $15/wk",
+        role: "Payment plan — $60 per infringement due early September, then $15/week until $0",
+        priority: 1,
+        hot: true,
+      },
+      {
+        id: "wagepay",
+        name: "WagePay",
+        balance: 138,
+        original: 138,
+        payment: "$138 final · 3 Sep 2026",
+        role: "Kill first — then cleared",
+        priority: 2,
+        hot: true,
+      },
+      {
+        id: "beforepay",
+        name: "Beforepay",
+        balance: 53,
+        original: 53,
+        payment: "$53 final · ~27 Sep 2026",
+        role: "Final in 38 days — then cleared",
+        priority: 3,
+        hot: true,
+      },
+      {
+        id: "fundo",
+        name: "Fundo",
+        balance: 583,
+        original: 583,
+        payment: "$20 / week until paid off",
+        role: "~29 weeks at $20/wk if balance holds — then redirect",
+        priority: 4,
+      },
+      {
+        id: "wallet",
+        name: "WalletWizard",
+        balance: 432,
+        original: 432,
+        payment: "$21.60 / week",
+        role: "Keep weekly until $0 — then redirect",
+        priority: 5,
+      },
+      {
+        id: "afterpay",
+        name: "Afterpay",
+        balance: 1514,
+        original: 1514,
+        payment: "$25 / week from 28 Aug",
+        role: "No new purchases; $25/wk until paid off",
+        priority: 6,
+      },
+      {
+        id: "card",
+        name: "ANZ Credit Card (maxed)",
+        balance: 6000,
+        original: 6000,
+        payment: "$0 until 19 Nov, then $250/mo",
+        role: "Frozen — no new spend. Minimum restarts 19 Nov 2026",
+        priority: 7,
+      },
+      {
+        id: "loan",
+        name: "ANZ Personal Loan",
+        balance: 6232,
+        original: 6232,
+        payment: "$0 until 19 Nov, then $300/mo",
+        role: "Paused under hardship. Minimum restarts 19 Nov 2026 — finish last",
+        priority: 8,
+      },
+    ];
+
+    const BILLS = [
+      { id: "afterpay-start", name: "Afterpay $25/wk starts", amount: 25, when: "28 Aug 2026", note: "Weekly until paid off — no new buys", urgent: true },
+      { id: "wagepay", name: "WagePay final", amount: 138, when: "3 Sep 2026", note: "Then cleared", urgent: true },
+      { id: "fine-deposit", name: "Parking fines first instalment", amount: 120, when: "Early Sep 2026", note: "$60 per infringement (×2)", urgent: true },
+      { id: "beforepay", name: "Beforepay final", amount: 53, when: "~27 Sep 2026", note: "Due in 38 days — then cleared", urgent: true },
+      { id: "fines-weekly", name: "Parking fines plan", amount: 15, when: "Weekly after first $60s", note: "$15/wk until both infringements are $0", urgent: false },
+      { id: "rent", name: "Rent", amount: 285, when: "Thursdays (weekly)", note: "Always first · operating pocket", urgent: false },
+      { id: "afterpay-pay", name: "Afterpay", amount: 25, when: "Weekly from 28 Aug", note: "Until balance $0", urgent: false },
+      { id: "fundo-pay", name: "Fundo", amount: 20, when: "Weekly", note: "Until paid off", urgent: false },
+      { id: "wallet-pay", name: "WalletWizard", amount: 21.6, when: "Weekly", note: "Until paid off", urgent: false },
+      { id: "anz-restart", name: "ANZ card + loan restart", amount: 550, when: "19 Nov 2026", note: "Card $250 + loan $300 resume this day", urgent: true },
+      { id: "card-min", name: "ANZ credit card minimum", amount: 250, when: "From 19 Nov (monthly)", note: "$0 until restart date", urgent: false },
+      { id: "loan-min", name: "ANZ personal loan", amount: 300, when: "From 19 Nov (monthly)", note: "$0 until restart date", urgent: false },
+      { id: "utilities", name: "Water + electricity", amount: 40, when: "Weekly share", note: "Hold", urgent: false },
+      { id: "comms", name: "Phone + internet", amount: 51, when: "Weekly share", note: "$219/mo ÷ 4.33", urgent: false },
+    ];
+
+    const BUDGET_ROWS = [
+      { cat: "Net income (selected path)", old: 1125, neu: 1125, notes: "Switches with income path above", income: true },
+      { cat: "Rent", old: 285, neu: 285, notes: "Thursday — always first" },
+      { cat: "Water + electricity", old: 40, neu: 40, notes: "Hold" },
+      { cat: "Phone + internet", old: 51, neu: 51, notes: "$219/mo ÷ 4.33" },
+      { cat: "Food / groceries", old: 70, neu: 70, notes: "Already tight — don’t slash" },
+      { cat: "Fuel", old: 100, neu: 100, notes: "Work / personal — track receipts" },
+      { cat: "Smokes", old: 100, neu: 87.5, notes: "$12–$13/day actual (~$84–$91/wk)", cut: true },
+      { cat: "Daily allowance", old: 105, neu: 70, notes: "$10/day envelope", cut: true },
+      { cat: "Emergency savings", old: 100, neu: 50, notes: "Still pay yourself — smaller", cut: true },
+      { cat: "ANZ loan + card", old: 127, neu: 0, notes: "$0 until 19 Nov · then $250 + $300/mo back", cut: true },
+      { cat: "Afterpay", old: 50, neu: 25, notes: "$25/wk from 28 Aug until paid off", cut: true },
+      { cat: "Fundo", old: 48.57, neu: 20, notes: "$20/wk until paid off", cut: true },
+      { cat: "WalletWizard", old: 21.6, neu: 21.6, notes: "Unchanged weekly" },
+      { cat: "Parking fines plan", old: 0, neu: 15, notes: "After $60 × 2 early Sep", cut: true },
+      { cat: "Debt attack / buffer", old: 0, neu: 60, notes: "Extra to snowball — grows if Bevchain", cut: true },
+      { cat: "RESULT in freeze (to 19 Nov)", old: -39, neu: "Surplus", notes: "ANZ paused · live lenders only", result: true },
+    ];
+
+    const LEVERS = [
+      { item: "Smokes (actual)", now: 87.5, rec: 87.5, saved: 0, how: "$12–$13/day is the live number. $50/wk cap would free ~$37.50" },
+      { item: "Daily allowance", now: 105, rec: 70, saved: 35, how: "$10/day cash only — no top-ups" },
+      { item: "Savings (temp.)", now: 100, rec: 50, saved: 50, how: "Still save; rest → debt" },
+      { item: "ANZ pause (to 19 Nov)", now: 127, rec: 0, saved: 127, how: "Holiday only — restarts $550/mo on 19 Nov" },
+      { item: "Food / fuel / rent", now: "As now", rec: "Hold", saved: 0, how: "Protect work and health" },
+    ];
+
+    const STAGES = [
+      { name: "Stable", def: "Hardship freeze held · rent/food/fuel protected · fines paid · no new BNPL · no payday renewals" },
+      { name: "Breathing room", def: "Cashflow positive on the 5-day floor · small loans gone · Afterpay closed" },
+      { name: "In the green", def: "Card falling monthly · $1,000+ emergency cash · surplus ≥ $100/wk avg · no BNPL" },
+      { name: "Strong", def: "Card under ~$2,000 or closed · 1 month expenses saved · habits stick after freeze lifts" },
+    ];
+
+    const PHASES = [
+      {
+        title: "Phase 0 — Hardship freeze & micro-finals",
+        when: "20 Aug → 19 Nov 2026 (13 weeks)",
+        goal: "Accounts frozen; ANZ $0; kill the small due-dates",
+        items: [
+          "ANZ card + loan are paused until 19 Nov 2026 — do not spend the $127/wk holiday",
+          "WagePay $138 on 3 Sep — then cleared",
+          "Parking fines: $60 × 2 early September, then $15/week until paid off",
+          "Beforepay $53 ~27 Sep (38 days) — then cleared",
+          "Afterpay $25/week from 28 Aug; Fundo $20/week until $0; WalletWizard $21.60/week",
+          "Smokes at the real $12–$13/day. Follow up Bevchain if the offer comes",
+        ],
+        status: "active",
+      },
+      {
+        title: "Phase 1 — Stabilise inside the freeze",
+        when: "Now → 19 Nov 2026",
+        goal: "Hold live minimums; snowball leftovers into fines then Fundo",
+        items: [
+          "Live weekly: rent, Fundo $20, Afterpay $25, WW $21.60, fines $15 after the deposits",
+          "Current-role freeze extra (~$290/wk on a 5-day after the $835 envelope) → one target only",
+          "If Bevchain floor lands, extra jumps again — still one target",
+          "Fundo at $20/wk lasts much longer than the old $48.57 plan — extra cash shortens it",
+          "Success: freeze held, WagePay + Beforepay gone, fine deposits paid, no new debt",
+        ],
+        status: "upcoming",
+      },
+      {
+        title: "Phase 2 — ANZ restarts 19 Nov",
+        when: "19 Nov 2026 → ~early 2027",
+        goal: "Card $250 + loan $300 come back; do not reopen spend",
+        items: [
+          "From 19 Nov the envelope needs ~$127/wk more — that is why the freeze lifestyle has to stick",
+          "WalletWizard still weekly until $0, then redirect ~$22/wk to Afterpay",
+          "Afterpay at $25/wk is slow (~60 weeks on the current balance) — extra days finish it years earlier",
+          "If Bevchain is still casual, budget to 8h×5 until conversion / a full month of payslips",
+          "Close/freeze Afterpay habit — do not reopen the loop",
+        ],
+        status: "upcoming",
+      },
+      {
+        title: "Phase 3 — Attack the credit card",
+        when: "When Afterpay is clear",
+        goal: "Main wealth-destroyer becomes the focus",
+        items: [
+          "Keep personal loan $300/mo from the 19 Nov restart",
+          "Card min $250 PLUS every freed dollar + extra days",
+          "Current role: extra after ANZ restart is tighter — overtime and smoke discipline matter more",
+          "Bevchain floor: the $6k card can still move fast; overtime is acceleration, not a lifestyle upgrade",
+        ],
+        status: "upcoming",
+      },
+      {
+        title: "Phase 4 — Green & guardrails",
+        when: "Ongoing",
+        goal: "Buffer + habits so it doesn’t bounce back after the freeze",
+        items: [
+          "Build emergency cash to $1,000, then ~1 month core bills",
+          "Restore savings to $100/wk once the card is clearly falling",
+          "Smokes: hold $12–$13/day or cut toward $50/wk (~$37.50 freed)",
+          "Personal loan on autopay until $0 — don’t refinance worse",
+        ],
+        status: "upcoming",
+      },
+    ];
+
+    const SNOWBALL = [
+      { n: 1, target: "WagePay + Beforepay + fine deposits", why: "Due-dates and legal risk", when: "3 Sep · early Sep · ~27 Sep" },
+      { n: 2, target: "Parking fines remainder + Fundo", why: "Weekly plans that free cash when they die", when: "After the three micro-finals" },
+      { n: 3, target: "Afterpay", why: "Stops the BNPL trap — $25/wk is the floor not the finish", when: "When small lenders are moving" },
+      { n: 4, target: "ANZ credit card", why: "Highest ongoing interest drag", when: "Mins restart 19 Nov; extra after Afterpay $0" },
+      { n: 5, target: "ANZ personal loan", why: "Keep mins from 19 Nov; finish last", when: "After card under control" },
+    ];
+
+    const PATH = [
+      { period: "20 Aug–19 Nov 2026", focus: "Hardship freeze · ANZ $0 · kill micro-finals", pos: "WagePay, fine deposits, Beforepay, then snowball" },
+      { period: "28 Aug 2026", focus: "Afterpay drops to $25/week", pos: "Until paid off — no new purchases" },
+      { period: "If Bevchain lands", focus: "Casual $41.21/hr · budget to 8h×5", pos: "Floor still green after the $835 envelope" },
+      { period: "19 Nov 2026", focus: "ANZ card $250 + loan $300 restart", pos: "Envelope must already be a habit" },
+      { period: "2027", focus: "Afterpay → $0; card attack", pos: "Breathing-room stage — faster if extra days stick" },
+      { period: "2027–28", focus: "Heavy card paydown + buffer", pos: "“In the green” realistic on either role" },
+    ];
+
+    const CHECKLIST = [
+      "Calendar 19 Nov 2026 in red: ANZ card $250 and personal loan $300 both restart that day.",
+      "Set the freeze operating pocket: rent, food, fuel, smokes at $12–$13/day, $70 cash, $50 savings, Fundo $20, Afterpay $25 from 28 Aug, WW $21.60.",
+      "Pay WagePay $138 on 3 Sep — then mark it $0 in this app.",
+      "Parking fines: $60 per infringement early September, then $15/week until paid off. Put the first $120 in the calendar.",
+      "Beforepay $53 due in 38 days (~27 Sep) — then cleared. Do not roll it.",
+      "Afterpay $25/week from 28 Aug until $0. Freeze new purchases; remove saved cards from shopping apps.",
+      "Fundo is $20/week until paid off (no longer $48.57). Keep it automatic.",
+      "Follow up the Bevchain HR multi-drop interview. If offered: start date, $41.21 casual term, min 8h×5, OT rules, first pay day.",
+      "List extra days you can work — treat them as debt-attack days, not smoke or spend days.",
+      "Tell one trusted person the freeze + “no new debt” rule. Update balances in this app after each payment.",
+    ];
+
+    /* —— State —— */
+    function loadState() {
+      try {
+        const raw =
+          localStorage.getItem(STORAGE_KEY) ||
+          localStorage.getItem("debt-to-green-v2") ||
+          localStorage.getItem("debt-to-green-v1");
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        const base = defaultState();
+        return {
+          ...base,
+          ...parsed,
+          debts: mergeDebts(parsed.debts),
+          checks: Array.isArray(parsed.checks) && parsed.checks.length === CHECKLIST.length ? parsed.checks : base.checks,
+          scenario: SCENARIOS.some((s) => s.id === parsed.scenario) ? parsed.scenario : "current",
+        };
+      } catch {
+        return defaultState();
+      }
+    }
+
+    function mergeDebts(saved) {
+      const byId = new Map((saved || []).map((d) => [d.id, d]));
+      return DEFAULT_DEBTS.map((d) => {
+        const prev = byId.get(d.id);
+        if (!prev) return { ...d };
+        return { ...d, balance: typeof prev.balance === "number" ? prev.balance : d.balance };
+      });
+    }
+
+    function defaultState() {
+      return {
+        debts: DEFAULT_DEBTS.map((d) => ({ ...d })),
+        checks: CHECKLIST.map(() => false),
+        weekLogs: [],
+        paidBills: {},
+        scenario: "current",
+      };
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    let state = loadState();
+    let editDebtId = null;
+
+    /* —— Helpers —— */
+    const money = (n) => {
+      if (n == null || n === "") return "—";
+      if (typeof n === "string") return n;
+      const abs = Math.abs(n);
+      const s = abs.toLocaleString("en-AU", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
+      return n < 0 ? `($${s})` : `$${s}`;
+    };
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function totalDebt() {
+      return state.debts.reduce((s, d) => s + (d.balance > 0 ? d.balance : 0), 0);
+    }
+
+    function currentSnowballIndex() {
+      const order = ["wagepay", "beforepay", "fines", "fundo", "wallet", "afterpay", "card", "loan"];
+      for (let i = 0; i < order.length; i++) {
+        const d = state.debts.find((x) => x.id === order[i]);
+        if (d && d.balance > 0) return Math.min(i, 4); // map to snowball 1-5 roughly
+      }
+      return 4;
+    }
+
+    function activeSnowball() {
+      // Prefer real debt with balance > 0 in priority order
+      const ordered = [...state.debts].sort((a, b) => a.priority - b.priority);
+      return ordered.find((d) => d.balance > 0) || ordered[ordered.length - 1];
+    }
+
+    function currentScenario() {
+      return SCENARIOS.find((s) => s.id === state.scenario) || SCENARIOS[0];
+    }
+
+    function weeklyFree(net) {
+      return (net || currentScenario().weeklyNet) - WEEKLY_CORE;
+    }
+
+    function weeklyFreeAfterAnz(net) {
+      return (net || currentScenario().weeklyNet) - WEEKLY_CORE_AFTER_ANZ;
+    }
+
+    function roundMoney(n) {
+      return Math.round(n);
+    }
+
+    /* —— Navigation —— */
+    document.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-scenario-switch] button[data-scenario]");
+      if (!btn) return;
+      state.scenario = btn.dataset.scenario;
+      saveState();
+      renderAll();
+      toast(`Planning path: ${currentScenario().short}`);
+    });
+
+    document.getElementById("nav").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-view]");
+      if (!btn) return;
+      const view = btn.dataset.view;
+      document.querySelectorAll(".nav button").forEach((b) => b.classList.toggle("active", b === btn));
+      document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${view}`));
+    });
+
+    /* —— Render —— */
+    function renderAll() {
+      renderScenarioSwitch();
+      renderDashboard();
+      renderDebts();
+      renderBudget();
+      renderPlan();
+      renderChecklist();
+      renderWeekHistory();
+    }
+
+    function renderScenarioSwitch() {
+      const html = SCENARIOS.map(
+        (s) => `<button type="button" data-scenario="${s.id}" class="${state.scenario === s.id ? "active" : ""}">${s.label}</button>`
+      ).join("");
+      document.querySelectorAll("[data-scenario-switch]").forEach((el) => {
+        el.innerHTML = html;
+      });
+    }
+
+    function renderDashboard() {
+      const total = totalDebt();
+      const sc = currentScenario();
+      const net = sc.weeklyNet;
+      const free = weeklyFree(net);
+      const monthlyNet = Math.round(net * 52 / 12);
+      const freezeStack = Math.round(free * HARDSHIP_WEEKS);
+      const stats = document.getElementById("dashboard-stats");
+      stats.innerHTML = `
+        <div class="stat-card danger">
+          <div class="label">Total debt</div>
+          <div class="value">${money(total)}</div>
+          <div class="hint">All loans, BNPL, fines</div>
+        </div>
+        <div class="stat-card neutral">
+          <div class="label">Weekly net · ${escapeHtml(sc.short)}</div>
+          <div class="value">${money(net)}</div>
+          <div class="hint">${escapeHtml(sc.hint)}</div>
+        </div>
+        <div class="stat-card ok">
+          <div class="label">Weekly free (recovery)</div>
+          <div class="value">${money(roundMoney(free))}</div>
+          <div class="hint">After ${money(roundMoney(WEEKLY_CORE))} freeze envelope · ANZ $0</div>
+        </div>
+        <div class="stat-card ok">
+          <div class="label">13-week freeze stack</div>
+          <div class="value">${money(freezeStack)}</div>
+          <div class="hint">To 19 Nov · minus ${money(ONE_OFFS_FREEZE)} one-offs ≈ ${money(freezeStack - ONE_OFFS_FREEZE)}</div>
+        </div>
+      `;
+
+      // Upcoming preview (urgent first)
+      const preview = document.getElementById("upcoming-preview");
+      const upcoming = BILLS.filter((b) => b.urgent).slice(0, 6);
+      preview.innerHTML = upcoming
+        .map(
+          (b) => `
+        <div class="due-item ${b.urgent ? "urgent" : ""} ${state.paidBills[b.id] ? "paid-off" : ""}">
+          <div class="due-date">${b.when.split(" ")[0]}</div>
+          <div>
+            <div class="due-name">${b.name}</div>
+            <div class="due-note">${b.note} · ${b.when}</div>
+          </div>
+          <div class="due-amt">${b.amount != null ? money(b.amount) : "Check"}</div>
+        </div>`
+        )
+        .join("");
+
+      // Snowball preview
+      const target = activeSnowball();
+      const snow = document.getElementById("snowball-preview");
+      snow.innerHTML = `
+        <div class="snow-item current-target">
+          <div class="snow-num">→</div>
+          <div>
+            <div class="snow-title">${target.name}</div>
+            <div class="snow-why">Current attack target · ${money(target.balance)} left · ${target.payment}</div>
+          </div>
+        </div>
+        <p style="font-size:0.8rem;color:var(--text-dim);margin-top:0.5rem;padding:0 0.25rem;">
+          Pay every minimum on time. Extra cash always hits only this target until balance hits $0.
+        </p>
+      `;
+
+      // Stages
+      const stagesEl = document.getElementById("stages");
+      stagesEl.innerHTML = STAGES.map(
+        (s, i) => `
+        <div class="stage ${i === 0 ? "current" : ""}">
+          <div class="stage-num">Stage ${i + 1}</div>
+          <h4>${s.name}</h4>
+          <p>${s.def}</p>
+        </div>`
+      ).join("");
+    }
+
+    function renderDebts() {
+      const list = document.getElementById("debt-list");
+      const total = totalDebt();
+      document.getElementById("debt-total-badge").textContent = `Total: ${money(total)}`;
+
+      list.innerHTML = state.debts
+        .slice()
+        .sort((a, b) => a.priority - b.priority)
+        .map((d) => {
+          const pct = d.original > 0 ? Math.max(0, Math.min(100, ((d.original - Math.max(0, d.balance)) / d.original) * 100)) : 0;
+          const paid = d.balance <= 0;
+          return `
+          <div class="debt-row ${paid ? "paid" : ""}" data-id="${d.id}">
+            <div class="priority ${d.hot && !paid ? "hot" : ""}">${d.priority}</div>
+            <div>
+              <div class="debt-name">${d.name}${paid ? " · CLEARED" : ""}</div>
+              <div class="debt-meta">${d.role}</div>
+              <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+              <div class="debt-actions">
+                <button type="button" class="btn" data-action="edit" data-id="${d.id}">Edit balance</button>
+                ${
+                  paid
+                    ? `<button type="button" class="btn ghost" data-action="restore" data-id="${d.id}">Restore</button>`
+                    : `<button type="button" class="btn primary" data-action="clear" data-id="${d.id}">Mark $0</button>`
+                }
+              </div>
+            </div>
+            <div class="debt-amounts">
+              <div class="debt-balance">${money(Math.max(0, d.balance))}</div>
+              <div class="debt-payment">${d.payment}</div>
+            </div>
+          </div>`;
+        })
+        .join("");
+
+      // Bill calendar
+      const cal = document.getElementById("bill-calendar");
+      cal.innerHTML = BILLS.map((b) => {
+        const paid = !!state.paidBills[b.id];
+        return `
+        <div class="due-item ${b.urgent && !paid ? "urgent" : ""} ${paid ? "paid-off" : ""}">
+          <div class="due-date">${escapeHtml(shortWhen(b.when))}</div>
+          <div>
+            <div class="due-name">${b.name}${paid ? " ✓" : ""}</div>
+            <div class="due-note">${b.note} · ${b.when}</div>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:0.35rem;">
+            <div class="due-amt">${b.amount != null ? money(b.amount) : "—"}</div>
+            <button type="button" class="btn ${paid ? "ghost" : "primary"}" data-bill="${b.id}" style="font-size:0.7rem;padding:0.3rem 0.5rem;">
+              ${paid ? "Undo" : "Paid"}
+            </button>
+          </div>
+        </div>`;
+      }).join("");
+    }
+
+    function shortWhen(w) {
+      if (w.includes("Early Sep")) return "Early Sep";
+      if (w.includes("Sep")) return w.replace("2026", "").replace("~", "").trim().slice(0, 10);
+      if (w.includes("Nov")) return w.replace("2026", "").trim().slice(0, 10);
+      if (w.includes("Aug")) return w.replace("2026", "").trim().slice(0, 10);
+      if (w.includes("3rd")) return "3rd";
+      if (w.includes("31st")) return "31st";
+      if (w.includes("Thursday")) return "Thu";
+      if (w.includes("Friday") || w.includes("Fortnight")) return "Fn";
+      if (w.includes("Weekly")) return "Wk";
+      return w.slice(0, 10);
+    }
+
+    function escapeHtml(s) {
+      return String(s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function renderBudget() {
+      const sc = currentScenario();
+      const net = sc.weeklyNet;
+      const free = weeklyFree(net);
+      const freezeStack = Math.round(free * HARDSHIP_WEEKS);
+
+      const stats = document.getElementById("budget-stats");
+      if (stats) {
+        stats.innerHTML = `
+          <div class="stat-card neutral">
+            <div class="label">Selected path net</div>
+            <div class="value">${money(net)}</div>
+            <div class="hint">${escapeHtml(sc.short)} · ${escapeHtml(sc.hint)}</div>
+          </div>
+          <div class="stat-card warn">
+            <div class="label">From 19 Nov (ANZ back)</div>
+            <div class="value">${money(roundMoney(weeklyFreeAfterAnz(net)))}</div>
+            <div class="hint">Same path + $127/wk card &amp; loan</div>
+          </div>
+          <div class="stat-card ok">
+            <div class="label">Weekly free now</div>
+            <div class="value">${money(roundMoney(free))}</div>
+            <div class="hint">Freeze envelope ${money(roundMoney(WEEKLY_CORE))} · ANZ paused</div>
+          </div>
+          <div class="stat-card ok">
+            <div class="label">3-month freeze stack</div>
+            <div class="value">${money(freezeStack)}</div>
+            <div class="hint">${HARDSHIP_WEEKS} weeks to 19 Nov · one-offs ${money(ONE_OFFS_FREEZE)}</div>
+          </div>
+        `;
+      }
+
+      const currentEl = document.getElementById("role-current");
+      if (currentEl) {
+        currentEl.innerHTML = `
+          <div class="role-kicker">Section 1 · current role</div>
+          <h3>First Express Couriers</h3>
+          <p class="role-sub">Multi-drop courier driver · active now · payday Thursdays</p>
+          <div class="fact-grid">
+            <div class="fact"><div class="k">Hourly</div><div class="v">$27.63</div><div class="h">Ordinary · OT 1.5×</div></div>
+            <div class="fact"><div class="k">Ordinary hours</div><div class="v">38 / wk</div><div class="h">Extra days at 1.5×</div></div>
+            <div class="fact"><div class="k">5-day net</div><div class="v">$1,125</div><div class="h">Range $1,100–$1,150</div></div>
+            <div class="fact"><div class="k">6-day net</div><div class="v">$1,225–1,250</div><div class="h">Sat ~4h extra → snowball</div></div>
+          </div>
+          <div class="band-list">
+            <div class="band floor">
+              <div>
+                <div class="band-name">Planning baseline</div>
+                <div class="band-hours">Standard 5-day week</div>
+              </div>
+              <div>
+                <div class="band-pay">${money(1125)} net</div>
+                <div class="band-net">${money(roundMoney(weeklyFree(1125)))} free / wk</div>
+              </div>
+            </div>
+            <div class="band">
+              <div>
+                <div class="band-name">Extra Saturday</div>
+                <div class="band-hours">~4 hours at 1.5× (paid even if finished early)</div>
+              </div>
+              <div>
+                <div class="band-pay">+$100–125</div>
+                <div class="band-net">Straight to snowball</div>
+              </div>
+            </div>
+            <div class="band">
+              <div>
+                <div class="band-name">13-week freeze on this role</div>
+                <div class="band-hours">If nothing else changes through 19 Nov · ANZ $0</div>
+              </div>
+              <div>
+                <div class="band-pay">${money(roundMoney(weeklyFree(1125) * HARDSHIP_WEEKS))}</div>
+                <div class="band-net">Stacked surplus · 5-day floor</div>
+              </div>
+            </div>
+          </div>
+          <ul class="note-list">
+            <li>This is the path you are on today. Freeze surplus is mostly the ANZ pause — spend it on WagePay, fines, Beforepay.</li>
+            <li>Smokes are $12–$13/day (~$87.50/wk). That is in the envelope. Do not float higher.</li>
+            <li>6th day is optional acceleration, not a reason to loosen smokes or cash.</li>
+          </ul>
+        `;
+      }
+
+      const bevEl = document.getElementById("role-bevchain");
+      if (bevEl) {
+        bevEl.innerHTML = `
+          <div class="role-kicker">Section 2 · if you land it</div>
+          <h3>Bevchain · HR Delivery Driver</h3>
+          <p class="role-sub">HR multi-drop · interviewed 20 Aug 2026 · casual 3 months at $41.21/hr</p>
+          <div class="fact-grid">
+            <div class="fact"><div class="k">Casual rate</div><div class="v">$41.21</div><div class="h">3-month casual term</div></div>
+            <div class="fact"><div class="k">Minimum hours</div><div class="v">8h × 5</div><div class="h">40h floor · budget to this</div></div>
+            <div class="fact"><div class="k">Maximum days</div><div class="v">6–7 / wk</div><div class="h">Including weekend OT</div></div>
+            <div class="fact"><div class="k">OT shift length</div><div class="v">10–11h</div><div class="h">Per day on busy weeks</div></div>
+          </div>
+          <div class="band-list">
+            ${BEV_BANDS.map((b) => `
+              <div class="band ${b.kind === "floor" ? "floor" : b.kind === "peak" ? "peak" : ""}">
+                <div>
+                  <div class="band-name">${b.name}</div>
+                  <div class="band-hours">${b.hours}</div>
+                </div>
+                <div>
+                  <div class="band-pay">${money(roundMoney(b.gross))} gross</div>
+                  <div class="band-net">~${money(roundMoney(b.net))} net · ${money(roundMoney(weeklyFree(b.net)))} free</div>
+                </div>
+              </div>`).join("")}
+          </div>
+          <ul class="note-list">
+            <li>Net is illustrative 2026–27 tax + Medicare, no HELP. Confirm the first payslip and the award OT rules.</li>
+            <li>Casual = no annual leave / sick pay. The 8h × 5 floor is the only number it is safe to live on.</li>
+            <li>13 weeks at the floor stacks ~${money(roundMoney(weeklyFree(BEV_BANDS[0].net) * HARDSHIP_WEEKS))} — enough to bury small lenders and hit Afterpay hard. Peak weeks are upside, not a new lifestyle.</li>
+            <li>Saturday modelled at 1.5×, Sunday at 2×, weekday OT after 8h at 1.5×. If the offer letter differs, update these bands.</li>
+          </ul>
+        `;
+      }
+
+      const compareBody = document.querySelector("#compare-table tbody");
+      if (compareBody) {
+        const rows = [
+          { name: "First Express · 5-day mid", net: 1125, use: "Current baseline — live this if Bevchain does not land", current: true },
+          { name: "First Express · 6-day", net: 1237, use: "Saturday extra · all of it to snowball" },
+          { name: "Bevchain · 8h × 5 floor", net: Math.round(BEV_BANDS[0].net), use: "Only safe live-on number if the job lands", highlight: true },
+          { name: "Bevchain · 10h × 5", net: Math.round(BEV_BANDS[1].net), use: "Long weekdays · still not weekend OT" },
+          { name: "Bevchain · 10h × 6", net: Math.round(BEV_BANDS[2].net), use: "Strong week · extra is snowball, not lifestyle" },
+          { name: "Bevchain · 11h × 7 peak", net: Math.round(BEV_BANDS[3].net), use: "Burnout band — do not budget to this" },
+        ];
+        compareBody.innerHTML = rows.map((r) => {
+          const free = weeklyFree(r.net);
+          const cls = r.highlight ? "result" : "";
+          return `<tr class="${cls}">
+            <td style="color:var(--text)">${r.name}</td>
+            <td class="num">${money(r.net)}</td>
+            <td class="num cut">${money(roundMoney(free))}</td>
+            <td class="num">${money(roundMoney(free * HARDSHIP_WEEKS))}</td>
+            <td>${r.use}</td>
+          </tr>`;
+        }).join("");
+      }
+
+      const tbody = document.querySelector("#budget-table tbody");
+      tbody.innerHTML = BUDGET_ROWS.map((r) => {
+        if (r.income) {
+          return `<tr>
+            <td style="color:var(--text)">${r.cat}</td>
+            <td class="num">${money(1125)}</td>
+            <td class="num">${money(net)}</td>
+            <td>${escapeHtml(sc.short)} · ${escapeHtml(sc.hint)}</td>
+          </tr>`;
+        }
+        if (r.result) {
+          return `<tr class="result">
+            <td>${r.cat}</td>
+            <td class="num">${money(-39)}</td>
+            <td class="num">${money(roundMoney(free))}</td>
+            <td>${sc.id === "current" ? "ANZ paused · live lenders + real smokes" : "Same freeze envelope · higher packet"}</td>
+          </tr>`;
+        }
+        const neu = r.neu;
+        const cutClass = r.cut && r.neu < r.old ? "cut" : r.income ? "" : "hold";
+        const notes = r.cat === "Debt attack / buffer"
+          ? `Minimum $60 · this path can send ${money(roundMoney(free))} to the snowball`
+          : r.notes;
+        return `<tr>
+          <td style="color:var(--text)">${r.cat}</td>
+          <td class="num">${money(r.old)}</td>
+          <td class="num ${cutClass}">${money(neu)}</td>
+          <td>${notes}</td>
+        </tr>`;
+      }).join("") + `<tr>
+          <td style="color:var(--text)">RESULT from 19 Nov (ANZ back)</td>
+          <td class="num">${money(-39)}</td>
+          <td class="num">${money(roundMoney(weeklyFreeAfterAnz(net)))}</td>
+          <td>Card $250 + loan $300 resume — envelope must already stick</td>
+        </tr>`;
+
+      const lbody = document.querySelector("#levers-table tbody");
+      lbody.innerHTML =
+        LEVERS.map(
+          (l) => `<tr>
+          <td style="color:var(--text)">${l.item}</td>
+          <td class="num">${typeof l.now === "number" ? money(l.now) : l.now}</td>
+          <td class="num">${typeof l.rec === "number" ? money(l.rec) : l.rec}</td>
+          <td class="num cut">${typeof l.saved === "number" ? money(l.saved) : l.saved}</td>
+          <td>${l.how}</td>
+        </tr>`
+        ).join("") +
+        `<tr class="result">
+          <td>TOTAL freed (freeze)</td>
+          <td class="num"></td>
+          <td class="num"></td>
+          <td class="num">~$212/wk</td>
+          <td>$127 ANZ pause is temporary — gone 19 Nov. Allowance + savings cuts stay.</td>
+        </tr>`;
+    }
+
+    function renderPlan() {
+      const phases = document.getElementById("phases");
+      phases.innerHTML = PHASES.map(
+        (p) => `
+        <div class="phase ${p.status === "active" ? "active" : ""} ${p.status === "done" ? "done" : ""}">
+          <h4>${p.title}</h4>
+          <div class="when">${p.when} · ${p.goal}</div>
+          <ul>${p.items.map((i) => `<li>${i}</li>`).join("")}</ul>
+        </div>`
+      ).join("");
+
+      const target = activeSnowball();
+      const snowFull = document.getElementById("snowball-full");
+      // Map debt ids to snowball steps roughly
+      const currentStep = (() => {
+        const t = target.id;
+        if (t === "fines" || t === "wagepay" || t === "beforepay") return 1;
+        if (t === "fundo" || t === "wallet") return 2;
+        if (t === "afterpay") return 3;
+        if (t === "card") return 4;
+        return 5;
+      })();
+
+      snowFull.innerHTML = SNOWBALL.map(
+        (s) => `
+        <div class="snow-item ${s.n === currentStep ? "current-target" : ""}">
+          <div class="snow-num">${s.n}</div>
+          <div>
+            <div class="snow-title">${s.target}${s.n === currentStep ? " · active" : ""}</div>
+            <div class="snow-why">${s.why} · Extra starts: ${s.when}</div>
+          </div>
+        </div>`
+      ).join("");
+
+      document.getElementById("path-list").innerHTML = PATH.map(
+        (p) => `
+        <div class="due-item">
+          <div class="due-date" style="color:var(--green)">${p.period}</div>
+          <div>
+            <div class="due-name">${p.focus}</div>
+            <div class="due-note">${p.pos}</div>
+          </div>
+        </div>`
+      ).join("");
+    }
+
+    function renderChecklist() {
+      const el = document.getElementById("checklist");
+      const done = state.checks.filter(Boolean).length;
+      document.getElementById("check-progress").textContent = `${done} / ${CHECKLIST.length}`;
+
+      el.innerHTML = CHECKLIST.map(
+        (text, i) => `
+        <div class="check-item ${state.checks[i] ? "done" : ""}" data-check="${i}">
+          <div class="check-box">${state.checks[i] ? "✓" : ""}</div>
+          <div class="check-text">${text}</div>
+        </div>`
+      ).join("");
+    }
+
+    function renderWeekHistory() {
+      const el = document.getElementById("week-history");
+      if (!state.weekLogs.length) {
+        el.innerHTML = `<p class="empty-hint">No week logs yet — save after Thursday ritual.</p>`;
+        return;
+      }
+      el.innerHTML = state.weekLogs
+        .slice()
+        .reverse()
+        .slice(0, 8)
+        .map(
+          (log) => `
+        <div class="due-item" style="margin-bottom:0.4rem">
+          <div class="due-date" style="color:${log.status === "on" ? "var(--green)" : "var(--red)"}">${log.status === "on" ? "ON" : "OFF"}</div>
+          <div>
+            <div class="due-name">${log.date}</div>
+            <div class="due-note">${escapeHtml(log.note || "—")}</div>
+          </div>
+        </div>`
+        )
+        .join("");
+    }
+
+    /* —— Events —— */
+    document.getElementById("debt-list").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-action]");
+      if (!btn) return;
+      const id = btn.dataset.id;
+      const action = btn.dataset.action;
+      const debt = state.debts.find((d) => d.id === id);
+      if (!debt) return;
+
+      if (action === "edit") {
+        editDebtId = id;
+        document.getElementById("modal-title").textContent = `Update · ${debt.name}`;
+        document.getElementById("modal-balance").value = debt.balance;
+        document.getElementById("modal").classList.add("open");
+        document.getElementById("modal-balance").focus();
+      } else if (action === "clear") {
+        debt.balance = 0;
+        saveState();
+        renderAll();
+        toast(`${debt.name} marked cleared`);
+      } else if (action === "restore") {
+        debt.balance = debt.original;
+        saveState();
+        renderAll();
+        toast(`${debt.name} restored`);
+      }
+    });
+
+    document.getElementById("bill-calendar").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-bill]");
+      if (!btn) return;
+      const id = btn.dataset.bill;
+      state.paidBills[id] = !state.paidBills[id];
+      saveState();
+      renderDebts();
+      renderDashboard();
+      toast(state.paidBills[id] ? "Marked paid" : "Payment undone");
+    });
+
+    document.getElementById("modal-cancel").addEventListener("click", () => {
+      document.getElementById("modal").classList.remove("open");
+      editDebtId = null;
+    });
+
+    document.getElementById("modal").addEventListener("click", (e) => {
+      if (e.target.id === "modal") {
+        document.getElementById("modal").classList.remove("open");
+        editDebtId = null;
+      }
+    });
+
+    document.getElementById("modal-save").addEventListener("click", () => {
+      if (!editDebtId) return;
+      const debt = state.debts.find((d) => d.id === editDebtId);
+      const val = parseFloat(document.getElementById("modal-balance").value);
+      if (!debt || Number.isNaN(val) || val < 0) {
+        toast("Enter a valid amount");
+        return;
+      }
+      debt.balance = Math.round(val * 100) / 100;
+      saveState();
+      document.getElementById("modal").classList.remove("open");
+      editDebtId = null;
+      renderAll();
+      toast("Balance updated");
+    });
+
+    document.getElementById("checklist").addEventListener("click", (e) => {
+      const item = e.target.closest("[data-check]");
+      if (!item) return;
+      const i = parseInt(item.dataset.check, 10);
+      state.checks[i] = !state.checks[i];
+      saveState();
+      renderChecklist();
+    });
+
+    document.getElementById("btn-clear-checks").addEventListener("click", () => {
+      if (!confirm("Clear all checklist ticks?")) return;
+      state.checks = CHECKLIST.map(() => false);
+      saveState();
+      renderChecklist();
+      toast("Checklist cleared");
+    });
+
+    document.getElementById("btn-save-week").addEventListener("click", () => {
+      const status = document.getElementById("week-status").value;
+      const note = document.getElementById("week-note").value.trim();
+      if (!status) {
+        toast("Select On plan or Off plan");
+        return;
+      }
+      state.weekLogs.push({
+        date: new Date().toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short", year: "numeric" }),
+        status,
+        note,
+      });
+      saveState();
+      document.getElementById("week-status").value = "";
+      document.getElementById("week-note").value = "";
+      renderWeekHistory();
+      toast("Week log saved");
+    });
+
+    document.getElementById("btn-reset").addEventListener("click", () => {
+      if (!confirm("Reset all balances, checklist, and logs to plan defaults?")) return;
+      state = defaultState();
+      saveState();
+      renderAll();
+      toast("Reset to plan defaults");
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
